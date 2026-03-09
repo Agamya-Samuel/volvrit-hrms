@@ -9,6 +9,9 @@ import {
   Clock,
   History,
   BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  Building2,
 } from 'lucide-react';
 
 interface NavItem {
@@ -55,9 +58,11 @@ interface SidebarProps {
   userRole?: 'hr' | 'employee';
   isOpen?: boolean;
   onClose?: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export default function Sidebar({ userRole = 'employee', isOpen = false, onClose }: SidebarProps) {
+export default function Sidebar({ userRole = 'employee', isOpen = false, onClose, isCollapsed = false, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname();
 
   // Filter nav items based on user role
@@ -80,14 +85,22 @@ export default function Sidebar({ userRole = 'employee', isOpen = false, onClose
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed left-0 top-16 z-40 h-[calc(100vh-4rem)] w-64 border-r bg-background transition-transform duration-300 ease-in-out',
+          'fixed left-0 top-0 z-50 h-screen border-r bg-background transition-all duration-300 ease-in-out',
+          // Width - collapsible
+          isCollapsed ? 'w-16' : 'w-64',
           // Desktop: always visible
           'lg:translate-x-0',
           // Mobile: hidden by default, slides in when open
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
       >
-        <nav className="space-y-1 p-4">
+        {/* Logo/Branding Section */}
+        <div className="flex items-center gap-2 p-4 border-b">
+          <Building2 className="h-6 w-6 text-primary flex-shrink-0" />
+          {!isCollapsed && <span className="font-semibold text-lg">HRMS</span>}
+        </div>
+
+        <nav className="flex h-[calc(100vh-4rem)] flex-col space-y-1 overflow-y-auto p-4">
           {filteredNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
@@ -101,14 +114,39 @@ export default function Sidebar({ userRole = 'employee', isOpen = false, onClose
                   'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                   isActive
                     ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                  // Collapse adjustments
+                  isCollapsed && 'justify-center px-2 gap-0'
                 )}
+                title={isCollapsed ? item.title : undefined}
               >
-                <Icon className="h-4 w-4" />
-                {item.title}
+                <Icon className="h-4 w-4 flex-shrink-0" />
+                {!isCollapsed && <span>{item.title}</span>}
               </Link>
             );
           })}
+
+          {/* Collapse toggle button - desktop only */}
+          {onToggleCollapse && (
+            <button
+              onClick={onToggleCollapse}
+              className={cn(
+                'hidden lg:flex items-center rounded-lg p-2 transition-colors mt-auto',
+                'hover:bg-accent hover:text-accent-foreground',
+                isCollapsed ? 'mx-auto' : 'w-full justify-start'
+              )}
+              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {isCollapsed ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <>
+                  <ChevronLeft className="h-4 w-4" />
+                  <span className="ml-2 text-sm">Collapse</span>
+                </>
+              )}
+            </button>
+          )}
         </nav>
       </aside>
     </>
