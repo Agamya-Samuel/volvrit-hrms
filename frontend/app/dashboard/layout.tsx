@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Header from '@/components/layout/Header';
 import Sidebar from '@/components/layout/Sidebar';
 import { useSession } from 'next-auth/react';
+import { useSidebarCollapse } from '@/hooks/useSidebarCollapse';
+import { cn } from '@/lib/utils';
 
 export default function DashboardLayout({
   children,
@@ -11,6 +13,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { status } = useSession();
+  const { isCollapsed, toggleCollapse } = useSidebarCollapse();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Show loading while checking authentication
@@ -39,13 +42,23 @@ export default function DashboardLayout({
         title="HRMS - Employee Portal"
         isMobileMenuOpen={isMobileMenuOpen}
         onMenuClick={toggleMobileMenu}
+        isSidebarCollapsed={isCollapsed}
       />
-      <div className="flex">
-        <Sidebar userRole="employee" isOpen={isMobileMenuOpen} onClose={closeMobileMenu} />
-        <main className="flex-1 p-6 lg:ml-64">
-          {children}
-        </main>
-      </div>
+      <Sidebar
+        userRole="employee"
+        isOpen={isMobileMenuOpen}
+        onClose={closeMobileMenu}
+        isCollapsed={isCollapsed}
+        onToggleCollapse={toggleCollapse}
+      />
+      <main
+        className={cn(
+          'flex-1 p-6 transition-all duration-300 mt-16',
+          isCollapsed ? 'lg:ml-16' : 'lg:ml-64'
+        )}
+      >
+        {children}
+      </main>
     </div>
   );
 }
