@@ -199,11 +199,3 @@ cd frontend && npm install && npm run dev
 ## 📄 License
 
 This project is open source and available for personal and commercial use.
-
-
-
-
-
-status code
-use memeo
-use callback
