@@ -1,17 +1,19 @@
 'use client';
 
 import { signOut, useSession } from 'next-auth/react';
-import { User, LogOut, Building2, Menu, X } from 'lucide-react';
+import { User, LogOut, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 interface HeaderProps {
   title?: string;
   isMobileMenuOpen?: boolean;
   onMenuClick?: () => void;
+  isSidebarCollapsed?: boolean;
 }
 
-export default function Header({ title = 'HRMS', isMobileMenuOpen = false, onMenuClick }: HeaderProps) {
+export default function Header({ title = 'HRMS', isMobileMenuOpen = false, onMenuClick, isSidebarCollapsed = false }: HeaderProps) {
   const { data: session } = useSession();
   const user = session?.user;
 
@@ -20,7 +22,12 @@ export default function Header({ title = 'HRMS', isMobileMenuOpen = false, onMen
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background px-6">
+    <header
+      className={cn(
+        'sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-background px-6 transition-all duration-300',
+        isSidebarCollapsed ? 'lg:ml-16' : 'lg:ml-64'
+      )}
+    >
       <div className="flex items-center gap-2">
         {/* Hamburger menu button - visible on mobile only */}
         {onMenuClick && (
@@ -38,7 +45,6 @@ export default function Header({ title = 'HRMS', isMobileMenuOpen = false, onMen
             )}
           </Button>
         )}
-        <Building2 className="h-6 w-6 text-primary" />
         <h1 className="text-xl font-semibold">{title}</h1>
       </div>
 
