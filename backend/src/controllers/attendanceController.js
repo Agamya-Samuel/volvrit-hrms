@@ -1,5 +1,50 @@
 const Attendance = require('../models/Attendance');
 
+/**
+ * @swagger
+ * /api/attendance/checkin:
+ *   post:
+ *     summary: Check in
+ *     description: Record check-in time for the current user. Can only check in once per day. Employee only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               notes:
+ *                 type: string
+ *                 description: Optional notes for the check-in
+ *                 example: Working from home
+ *     responses:
+ *       201:
+ *         description: Checked in successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Checked in successfully
+ *                 attendance:
+ *                   $ref: '#/components/schemas/Attendance'
+ *       400:
+ *         description: Already checked in today or other error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Check in
 // @route   POST /api/attendance/checkin
 // @access  Employee
@@ -52,6 +97,70 @@ const checkIn = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/attendance/checkout:
+ *   post:
+ *     summary: Check out
+ *     description: Record check-out time for the current user. Must have checked in first. Employee only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Checked out successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Checked out successfully
+ *                 attendance:
+ *                   type: object
+ *                   properties:
+ *                     _id:
+ *                       type: string
+ *                     userId:
+ *                       type: string
+ *                     date:
+ *                       type: string
+ *                       format: date
+ *                     checkInTime:
+ *                       type: string
+ *                       format: date-time
+ *                     checkOutTime:
+ *                       type: string
+ *                       format: date-time
+ *                     status:
+ *                       type: string
+ *                       enum: [present, absent, half-day]
+ *                     duration:
+ *                       type: integer
+ *                       description: Duration in minutes
+ *                     hoursWorked:
+ *                       type: string
+ *                       description: Hours worked (decimal)
+ *       400:
+ *         description: Not checked in or already checked out
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: No check-in record found for today
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Check out
 // @route   POST /api/attendance/checkout
 // @access  Employee
@@ -105,6 +214,65 @@ const checkOut = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/attendance/me:
+ *   get:
+ *     summary: Get my attendance history
+ *     description: Retrieve attendance history for the currently authenticated employee with optional date filtering. Employee only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: limit
+ *         in: query
+ *         description: Number of records to return
+ *         schema:
+ *           type: integer
+ *           default: 30
+ *       - name: skip
+ *         in: query
+ *         description: Number of records to skip
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *       - name: startDate
+ *         in: query
+ *         description: Filter attendance from this date (YYYY-MM-DD)
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: endDate
+ *         in: query
+ *         description: Filter attendance until this date (YYYY-MM-DD)
+ *         schema:
+ *           type: string
+ *           format: date
+ *     responses:
+ *       200:
+ *         description: Attendance history retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 total:
+ *                   type: integer
+ *                   description: Total number of records
+ *                 count:
+ *                   type: integer
+ *                   description: Number of records returned
+ *                 attendance:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Attendance'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Get my attendance history
 // @route   GET /api/attendance/me
 // @access  Employee
@@ -140,6 +308,39 @@ const getMyAttendance = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/attendance/today:
+ *   get:
+ *     summary: Get today's attendance
+ *     description: Retrieve today's attendance record for the currently authenticated employee. Employee only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Today's attendance retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: No attendance record for today
+ *                 attendance:
+ *                   type: object
+ *                   nullable: true
+ *                   description: Attendance record or null if no record exists
+ *                   allOf:
+ *                     - $ref: '#/components/schemas/Attendance'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Get today's attendance for current user
 // @route   GET /api/attendance/today
 // @access  Employee
@@ -162,6 +363,89 @@ const getTodayAttendance = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/attendance/all:
+ *   get:
+ *     summary: Get all attendance records
+ *     description: Retrieve all attendance records with optional filtering by date, user, and status. HR only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: limit
+ *         in: query
+ *         description: Number of records to return
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - name: skip
+ *         in: query
+ *         description: Number of records to skip
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *       - name: startDate
+ *         in: query
+ *         description: Filter attendance from this date (YYYY-MM-DD)
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: endDate
+ *         in: query
+ *         description: Filter attendance until this date (YYYY-MM-DD)
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: userId
+ *         in: query
+ *         description: Filter by user ID
+ *         schema:
+ *           type: string
+ *       - name: status
+ *         in: query
+ *         description: Filter by attendance status
+ *         schema:
+ *           type: string
+ *           enum: [present, absent, half-day]
+ *     responses:
+ *       200:
+ *         description: Attendance records retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 total:
+ *                   type: integer
+ *                   description: Total number of records
+ *                 count:
+ *                   type: integer
+ *                   description: Number of records returned
+ *                 attendance:
+ *                   type: array
+ *                   items:
+ *                     allOf:
+ *                       - $ref: '#/components/schemas/Attendance'
+ *                       - type: object
+ *                         properties:
+ *                           userId:
+ *                             type: object
+ *                             description: Populated user details
+ *                             properties:
+ *                               name:
+ *                                 type: string
+ *                               email:
+ *                                 type: string
+ *                               department:
+ *                                 type: string
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Get all attendance records (HR only)
 // @route   GET /api/attendance/all
 // @access  HR
@@ -213,6 +497,77 @@ const getAllAttendance = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/dashboard/stats:
+ *   get:
+ *     summary: Get dashboard statistics
+ *     description: Retrieve dashboard statistics including employee counts, attendance trends, weekly summary, and recent check-ins. HR only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Dashboard statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 summary:
+ *                   type: object
+ *                   properties:
+ *                     totalEmployees:
+ *                       type: integer
+ *                       description: Total active employees
+ *                     presentToday:
+ *                       type: integer
+ *                       description: Employees present today
+ *                     absentToday:
+ *                       type: integer
+ *                       description: Employees absent today
+ *                 trend:
+ *                   type: array
+ *                   description: Last 30 days attendance trend
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       date:
+ *                         type: string
+ *                         format: date
+ *                       present:
+ *                         type: integer
+ *                       absent:
+ *                         type: integer
+ *                       halfDay:
+ *                         type: integer
+ *                       total:
+ *                         type: integer
+ *                 weekly:
+ *                   type: object
+ *                   nullable: true
+ *                   description: Last 7 days summary
+ *                   properties:
+ *                     present:
+ *                       type: integer
+ *                     absent:
+ *                       type: integer
+ *                     halfDay:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                 recentCheckIns:
+ *                   type: array
+ *                   description: Last 10 check-ins today
+ *                   items:
+ *                     $ref: '#/components/schemas/Attendance'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Get dashboard statistics (HR only)
 // @route   GET /api/dashboard/stats
 // @access  HR
@@ -310,6 +665,83 @@ const getDashboardStats = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/attendance/{id}:
+ *   put:
+ *     summary: Update attendance record
+ *     description: Update an attendance record's status, notes, or times. HR only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: Attendance record ID
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [present, absent, half-day]
+ *                 description: Attendance status
+ *               notes:
+ *                 type: string
+ *                 description: Optional notes
+ *               checkInTime:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Check-in timestamp
+ *               checkOutTime:
+ *                 type: string
+ *                 format: date-time
+ *                 description: Check-out timestamp
+ *     responses:
+ *       200:
+ *         description: Attendance updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Attendance updated successfully
+ *                 attendance:
+ *                   allOf:
+ *                     - $ref: '#/components/schemas/Attendance'
+ *                     - type: object
+ *                       properties:
+ *                         userId:
+ *                           type: object
+ *                           description: Populated user details
+ *                           properties:
+ *                             name:
+ *                               type: string
+ *                             email:
+ *                               type: string
+ *                             department:
+ *                               type: string
+ *       404:
+ *         description: Attendance record not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Update attendance record (HR only)
 // @route   PUT /api/attendance/:id
 // @access  HR
@@ -338,6 +770,46 @@ const updateAttendance = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/attendance/{id}:
+ *   delete:
+ *     summary: Delete attendance record
+ *     description: Delete an attendance record. This action cannot be undone. HR only.
+ *     tags: [Attendance]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: Attendance record ID
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Attendance record deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Attendance record deleted successfully
+ *       404:
+ *         description: Attendance record not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Delete attendance record (HR only)
 // @route   DELETE /api/attendance/:id
 // @access  HR
