@@ -1,6 +1,77 @@
 const User = require('../models/User');
 const Attendance = require('../models/Attendance');
 
+/**
+ * @swagger
+ * /api/employees:
+ *   get:
+ *     summary: Get all employees
+ *     description: Retrieve a list of all employees with optional filtering by department, status, and search term. Includes today's attendance status. HR only.
+ *     tags: [Employees]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: search
+ *         in: query
+ *         description: Search by name or email
+ *         schema:
+ *           type: string
+ *       - name: department
+ *         in: query
+ *         description: Filter by department
+ *         schema:
+ *           type: string
+ *       - name: status
+ *         in: query
+ *         description: Filter by status (active or inactive)
+ *         schema:
+ *           type: string
+ *           enum: [active, inactive]
+ *     responses:
+ *       200:
+ *         description: List of employees retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 count:
+ *                   type: integer
+ *                   description: Number of employees
+ *                 employees:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       name:
+ *                         type: string
+ *                       email:
+ *                         type: string
+ *                       department:
+ *                         type: string
+ *                       isActive:
+ *                         type: boolean
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                       todayStatus:
+ *                         type: string
+ *                         enum: [present, absent, half-day]
+ *                       checkInTime:
+ *                         type: string
+ *                         format: date-time
+ *                       checkOutTime:
+ *                         type: string
+ *                         format: date-time
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Get all employees (HR only)
 // @route   GET /api/employees
 // @access  HR
@@ -69,6 +140,45 @@ const getAllEmployees = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/employees/{id}:
+ *   get:
+ *     summary: Get employee by ID
+ *     description: Retrieve detailed information about a specific employee. HR only.
+ *     tags: [Employees]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: Employee ID
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Employee details retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 employee:
+ *                   $ref: '#/components/schemas/User'
+ *       404:
+ *         description: Employee not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Get employee by ID (HR only)
 // @route   GET /api/employees/:id
 // @access  HR
@@ -91,6 +201,67 @@ const getEmployeeById = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/employees/{id}:
+ *   put:
+ *     summary: Update employee
+ *     description: Update employee information such as name, department, and active status. HR only.
+ *     tags: [Employees]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: Employee ID
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: Full name
+ *                 example: John Smith
+ *               department:
+ *                 type: string
+ *                 description: Department name
+ *                 example: Marketing
+ *               isActive:
+ *                 type: boolean
+ *                 description: Account active status
+ *                 example: true
+ *     responses:
+ *       200:
+ *         description: Employee updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Employee updated successfully
+ *                 employee:
+ *                   $ref: '#/components/schemas/User'
+ *       404:
+ *         description: Employee not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Update employee (HR only)
 // @route   PUT /api/employees/:id
 // @access  HR
@@ -119,6 +290,46 @@ const updateEmployee = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/employees/{id}:
+ *   delete:
+ *     summary: Delete employee
+ *     description: Delete an employee and all associated attendance records. This action cannot be undone. HR only.
+ *     tags: [Employees]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: Employee ID
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Employee deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Employee and associated attendance records deleted successfully
+ *       404:
+ *         description: Employee not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Delete employee (HR only)
 // @route   DELETE /api/employees/:id
 // @access  HR
@@ -144,6 +355,71 @@ const deleteEmployee = async (req, res) => {
   }
 };
 
+/**
+ * @swagger
+ * /api/employees/{id}/attendance:
+ *   get:
+ *     summary: Get employee attendance history
+ *     description: Retrieve attendance records for a specific employee with optional date filtering. HR only.
+ *     tags: [Employees]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - name: id
+ *         in: path
+ *         required: true
+ *         description: Employee ID
+ *         schema:
+ *           type: string
+ *       - name: startDate
+ *         in: query
+ *         description: Filter attendance from this date (YYYY-MM-DD)
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: endDate
+ *         in: query
+ *         description: Filter attendance until this date (YYYY-MM-DD)
+ *         schema:
+ *           type: string
+ *           format: date
+ *       - name: limit
+ *         in: query
+ *         description: Number of records to return
+ *         schema:
+ *           type: integer
+ *           default: 30
+ *       - name: skip
+ *         in: query
+ *         description: Number of records to skip
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *     responses:
+ *       200:
+ *         description: Attendance history retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 total:
+ *                   type: integer
+ *                   description: Total number of records
+ *                 count:
+ *                   type: integer
+ *                   description: Number of records returned
+ *                 attendance:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Attendance'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
 // @desc    Get employee attendance history (HR only)
 // @route   GET /api/employees/:id/attendance
 // @access  HR
