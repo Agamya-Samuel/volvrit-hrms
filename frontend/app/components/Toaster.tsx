@@ -1,6 +1,6 @@
 'use client';
 
-import { useToast } from '@/app/contexts/ToastContext';
+import { useToast, type Toast } from '@/app/contexts/ToastContext';
 import { CheckCircle, XCircle, AlertCircle, X } from 'lucide-react';
 import { useEffect } from 'react';
 
@@ -16,7 +16,7 @@ export default function Toaster() {
   );
 }
 
-function Toast({ toast, onRemove }: { toast: any; onRemove: (id: string) => void }) {
+function Toast({ toast, onRemove }: { toast: Toast; onRemove: (id: string) => void }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       onRemove(toast.id);
