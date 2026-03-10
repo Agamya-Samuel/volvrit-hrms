@@ -23,6 +23,13 @@ app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Swagger documentation (development only)
+if (process.env.NODE_ENV !== 'production') {
+  const swaggerUi = require('swagger-ui-express');
+  const swaggerSpec = require('./config/swagger');
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
+
 // Request logging (development only)
 if (process.env.NODE_ENV !== 'production') {
   app.use((req, res, next) => {
@@ -32,6 +39,17 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 // Health check endpoint
+/**
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: API health check
+ *     tags: [Health]
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: API is running
+ */
 app.get('/health', (req, res) => {
   res.json({
     status: 'OK',
