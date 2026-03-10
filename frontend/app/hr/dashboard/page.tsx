@@ -33,6 +33,7 @@ interface DashboardStats {
   weekly: {
     present: number;
     absent: number;
+    halfDay: number;
     total: number;
   } | null;
   recentCheckIns: Array<{
